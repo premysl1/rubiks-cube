@@ -68,87 +68,49 @@
 // Default rotation direction of moves is relative to
 // the standard Rubik's cube notation equivalents of preceding moves.
 
-//class Cube {
-//    constructor(stickers) {
-//        this.A = [];
-//        const A = this.A;
+type Sticker = number | string;
+export type Stickers = [Sticker, Sticker, Sticker, Sticker, Sticker, Sticker] | `asymmetric`;
+type row = Sticker[];
+type Face = row[];
+type CubeMatrix = Face[];
 
-//        if (Array.isArray(stickers) && stickers.length === 6) {
-//            for (let face = 0; face < 6; face++) {
-//                A.push([]);
+export class CubePrimitive {
+  cube: CubeMatrix;
 
-//                for (let row = 0; row < 3; row++) {
-//                    A[face].push([]);
+  constructor(stickers: Stickers) {
+    this.cube = [];
 
-//                    for (let col = 0; col < 3; col++) {
-//                        A[face][row].push(stickers[face]);
-//                    }
-//                }
-//            }
-//        } else if (stickers === undefined) {
-//            for (let face = 0; face < 6; face++) {
-//                A.push([]);
-
-//                for (let row = 0; row < 3; row++) {
-//                    A[face].push([]);
-
-//                    for (let col = 0; col < 3; col++) {
-//                        A[face][row].push(face + 1);
-//                    }
-//                }
-//            }
-//        } else if (stickers === `asymmetric`) {
-//            let sticker = 1;
-
-//            for (let face = 0; face < 6; face++) {
-//                A.push([]);
-
-//                for (let row = 0; row < 3; row++) {
-//                    A[face].push([]);
-
-//                    for (let col = 0; col < 3; col++) {
-//                        A[face][row].push(sticker);
-
-//                        sticker++;
-//                    }
-//                }
-//            }
-//        }
-//    }
-//}
-
-class Cube {
-  constructor(stickers) {
-    this.A = [];
-    const A = this.A;
-
-    function stick(getSticker) {
+    const stick = (getSticker: (face: number) => Sticker) => {
       for (let face = 0; face < 6; face++) {
-        A.push([]);
+        this.cube.push([]);
 
         for (let row = 0; row < 3; row++) {
-          A[face].push([]);
+          this.cube[face].push([]);
 
           for (let col = 0; col < 3; col++) {
-            A[face][row].push(getSticker(face));
+            this.cube[face][row].push(getSticker(face));
           }
         }
       }
-    }
+    };
 
-    if (Array.isArray(stickers) && stickers.length === 6) {
-      stick((face) => stickers[face]);
-    } else if (stickers === undefined) {
-      stick((face) => face + 1);
+    if (
+      Array.isArray(stickers) &&
+      stickers.every((sticker) => typeof sticker === `string` || typeof sticker === `number`) &&
+      stickers.length === 6
+    ) {
+      stick((face: number) => stickers[face]);
     } else if (stickers === `asymmetric`) {
       let sticker = 1;
 
       stick(() => sticker++);
+    } else {
+      stick((face: number) => face + 1);
     }
   }
 }
 
-function rotate(face, clockwise = true) {
+function rotate(face: Face, clockwise = true) {
   const tempCorner = face[0][0];
   const tempEdge = face[0][1];
 
@@ -175,9 +137,19 @@ function rotate(face, clockwise = true) {
   }
 }
 
-class Moves extends Cube {
+export type Move = `front` | `left` | `right` | `down` | `up` | `back` | `row` | `column` | `ahead`;
+export type Moves = Move[];
+
+export default class Cube extends CubePrimitive {
+  moves: Moves;
+
+  constructor(stickers: Stickers) {
+    super(stickers);
+    this.moves = [`front`, `left`, `right`, `down`, `up`, `back`, `row`, `column`, `ahead`];
+  }
+
   front(clockwise = true) {
-    const A = this.A;
+    const A = this.cube;
 
     rotate(A[0], clockwise);
 
@@ -207,7 +179,7 @@ class Moves extends Cube {
   }
 
   left(clockwise = true) {
-    const A = this.A;
+    const A = this.cube;
 
     rotate(A[3], clockwise);
 
@@ -237,7 +209,7 @@ class Moves extends Cube {
   }
 
   right(clockwise = true) {
-    const A = this.A;
+    const A = this.cube;
 
     rotate(A[5], clockwise);
 
@@ -267,9 +239,9 @@ class Moves extends Cube {
   }
 
   down(clockwise = true) {
-    const A = this.A;
+    const A = this.cube;
 
-    rotate(this.A[4], clockwise);
+    rotate(A[4], clockwise);
 
     let faces = [0, 5, 2, 3];
 
@@ -295,7 +267,7 @@ class Moves extends Cube {
   }
 
   up(clockwise = true) {
-    const A = this.A;
+    const A = this.cube;
 
     rotate(A[1], clockwise);
 
@@ -343,7 +315,7 @@ class Moves extends Cube {
   }
 
   back(clockwise = true) {
-    const A = this.A;
+    const A = this.cube;
 
     rotate(A[2], clockwise);
 
@@ -373,7 +345,7 @@ class Moves extends Cube {
   }
 
   row(clockwise = true) {
-    const A = this.A;
+    const A = this.cube;
 
     let faces = [0, 5, 2, 3];
 
@@ -419,7 +391,7 @@ class Moves extends Cube {
   }
 
   column(clockwise = true) {
-    const A = this.A;
+    const A = this.cube;
 
     let faces = [0, 1, 2, 4];
 
@@ -447,7 +419,7 @@ class Moves extends Cube {
   }
 
   ahead(clockwise = true) {
-    const A = this.A;
+    const A = this.cube;
 
     let faces = [1, 5, 4, 3];
 
@@ -473,115 +445,4 @@ class Moves extends Cube {
     A[faces[1]][1][1] = temp[1];
     A[faces[1]][1][2] = temp[0];
   }
-}
-
-const moves = [`front`, `left`, `right`, `down`, `up`, `back`, `row`, `column`, `ahead`];
-
-export default class Testing extends Moves {
-  stressTest(depth) {
-    let originStr = JSON.stringify(this.A);
-    let history = [];
-
-    for (let i = 0; i < depth; i++) {
-      let move = moves[Math.floor(Math.random() * moves.length)];
-      let clockwise = Math.random() < 0.5;
-
-      this[move](clockwise);
-      history.push([move, clockwise]);
-    }
-
-    for (let i = depth - 1; i >= 0; i--) {
-      let reverse = history[i][1] ? false : true;
-
-      this[history[i][0]](reverse);
-    }
-
-    if (JSON.stringify(this.A) !== originStr) {
-      return [`FAILURE`, history];
-    }
-
-    return [`SUCCESS`, history];
-  }
-
-  revolutionTest() {
-    const origin = structuredClone(this.A);
-    const originStr = JSON.stringify(origin);
-    const result = {};
-
-    for (let i = 0; i < moves.length; i++) {
-      let clockwisePassed = false;
-      let counterclockwisePassed = false;
-
-      const revolve = (c = true) => {
-        for (let rotation = 0; rotation < 4; rotation++) {
-          this[moves[i]](c);
-        }
-
-        if (JSON.stringify(this.A) === originStr) {
-          if (c) clockwisePassed = true;
-          else counterclockwisePassed = true;
-        }
-
-        this.A = structuredClone(origin);
-      };
-
-      revolve();
-      revolve(false);
-
-      result[moves[i]] = {
-        clockwise: clockwisePassed,
-        counterclockwise: counterclockwisePassed,
-      };
-    }
-
-    const clockwiseFails = moves.filter((key) => !result[key].clockwise);
-    const counterclockwiseFails = moves.filter((key) => !result[key].counterclockwise);
-    const isClockwiseFailed = clockwiseFails.length > 0;
-    const isCounterclockwiseFailed = counterclockwiseFails.length > 0;
-    const report = [];
-
-    if (isClockwiseFailed || isCounterclockwiseFailed) {
-      report.push(`FAILURE`);
-    } else {
-      report.push(`SUCCESS`);
-    }
-
-    if (isClockwiseFailed) report.push(clockwiseFails.join(`, `) + ` failed clockwise`);
-    if (isCounterclockwiseFailed)
-      report.push(counterclockwiseFails.join(`, `) + ` failed counterclockwise`);
-
-    report.push(result);
-    return report;
-  }
-
-  print(move, clockwise = true) {
-    if (typeof this[move] === `function`) {
-      this[move](clockwise);
-    }
-
-    for (let face = 0; face < this.A.length; face++) {
-      let print;
-
-      for (let row = 0; row < this.A[face].length; row++) {
-        print = ``;
-
-        if (row === 0) {
-          print += face;
-        } else {
-          print += ` `;
-        }
-
-        print += ` ` + `| ` + this.A[face][row].join(` `) + ` |`;
-
-        console.log(print);
-      }
-    }
-  }
-}
-
-if (globalThis.window) {
-  globalThis.Cube = Cube;
-  globalThis.Moves = Moves;
-  globalThis.moves = moves;
-  globalThis.Testing = Testing;
 }
